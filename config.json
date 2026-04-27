@@ -1,0 +1,14 @@
+{
+  "output_dir": "E:\\Code\\Python\\video-processer\\output",
+  "quality_mode": "高质量（较大）",
+  "custom_bitrate": "8M",
+  "preferred_encoder": "auto",
+  "music_path": "",
+  "audio_mode": "original",
+  "bgm_volume": 30,
+  "original_volume": 70,
+  "last_video_dir": "G:\\DCIM\\Camera01",
+  "last_music_dir": "",
+  "window_width": 1380,
+  "window_height": 920
+}
