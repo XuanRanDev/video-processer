@@ -9,11 +9,13 @@ from PySide6.QtCore import QThread, Signal
 from app.ffmpeg_utils import (
     FFmpegEnvironment,
     build_output_path,
+    codec_supported,
     compression_ratio_text,
     ensure_directory,
     file_size_text,
     format_seconds,
     parse_bitrate_to_bits,
+    resolved_ffmpeg_encoder,
     resolve_encoder,
 )
 from app.models import ProcessingOptions, ProcessingResult, VideoItem
@@ -64,12 +66,18 @@ class VideoProcessWorker(QThread):
             self.failed.emit(str(error))
             return
 
-        selected_encoder = resolve_encoder(self.options.encoder_key, self.environment.encoders)
+        selected_encoder = resolve_encoder(self.options.encoder_key, self.environment.encoders, self.options.video_codec)
         if self.options.encoder_key != "cpu" and selected_encoder.key == "cpu":
             self.log_message.emit("未检测到可用硬件编码器，已自动切换为 CPU 编码。")
+        if self.options.encoder_key != "auto":
+            preferred = next((item for item in self.environment.encoders if item.key == self.options.encoder_key), None)
+            if preferred and not codec_supported(preferred, self.options.video_codec == "h265"):
+                codec_name = "H.265 / HEVC" if self.options.video_codec == "h265" else "H.264"
+                self.log_message.emit(f"所选编码器不支持 {codec_name}，已自动切换为兼容编码器。")
 
         total_files = len(self.video_items)
         self.log_message.emit(f"任务开始，共 {total_files} 个视频待处理。")
+        self.log_message.emit(f"当前视频编码：{'H.265 / HEVC' if self.options.video_codec == 'h265' else 'H.264'}")
         self.log_message.emit(f"当前编码器：{selected_encoder.label}")
 
         for index, item in enumerate(self.video_items, start=1):
@@ -168,8 +176,10 @@ class VideoProcessWorker(QThread):
         if effective_audio_mode in {"replace", "mix"} and self.options.music_path:
             command.extend(["-stream_loop", "-1", "-i", str(self.options.music_path)])
 
-        command.extend(self._video_codec_args(encoder.ffmpeg_name, bitrate))
-        command.extend(["-movflags", "+faststart", "-pix_fmt", "yuv420p", "-profile:v", "high"])
+        command.extend(self._video_codec_args(resolved_ffmpeg_encoder(encoder, self.options.video_codec), bitrate))
+        command.extend(["-movflags", "+faststart", "-pix_fmt", "yuv420p"])
+        if self.options.video_codec == "h264":
+            command.extend(["-profile:v", "high"])
 
         audio_args = self._audio_args(effective_audio_mode)
         command.extend(audio_args)
@@ -192,6 +202,23 @@ class VideoProcessWorker(QThread):
                 "-bufsize",
                 self._double_bitrate(bitrate),
             ]
+        if encoder_name == "hevc_nvenc":
+            return [
+                "-c:v",
+                "hevc_nvenc",
+                "-preset",
+                "p5",
+                "-rc",
+                "vbr",
+                "-b:v",
+                bitrate,
+                "-maxrate",
+                bitrate,
+                "-bufsize",
+                self._double_bitrate(bitrate),
+                "-tag:v",
+                "hvc1",
+            ]
         if encoder_name == "h264_amf":
             return [
                 "-c:v",
@@ -205,6 +232,21 @@ class VideoProcessWorker(QThread):
                 "-maxrate",
                 bitrate,
             ]
+        if encoder_name == "hevc_amf":
+            return [
+                "-c:v",
+                "hevc_amf",
+                "-usage",
+                "transcoding",
+                "-quality",
+                "balanced",
+                "-b:v",
+                bitrate,
+                "-maxrate",
+                bitrate,
+                "-tag:v",
+                "hvc1",
+            ]
         if encoder_name == "h264_qsv":
             return [
                 "-c:v",
@@ -217,6 +259,36 @@ class VideoProcessWorker(QThread):
                 bitrate,
                 "-look_ahead",
                 "0",
+            ]
+        if encoder_name == "hevc_qsv":
+            return [
+                "-c:v",
+                "hevc_qsv",
+                "-preset",
+                "medium",
+                "-b:v",
+                bitrate,
+                "-maxrate",
+                bitrate,
+                "-look_ahead",
+                "0",
+                "-tag:v",
+                "hvc1",
+            ]
+        if encoder_name == "libx265":
+            return [
+                "-c:v",
+                "libx265",
+                "-preset",
+                "medium",
+                "-b:v",
+                bitrate,
+                "-maxrate",
+                bitrate,
+                "-bufsize",
+                self._double_bitrate(bitrate),
+                "-tag:v",
+                "hvc1",
             ]
         return [
             "-c:v",

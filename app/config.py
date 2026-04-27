@@ -31,6 +31,7 @@ class AppConfig:
     output_dir: str
     quality_mode: str = "标准压缩（推荐）"
     custom_bitrate: str = "8M"
+    video_codec: str = "h264"
     preferred_encoder: str = "auto"
     music_path: str = ""
     audio_mode: str = "mix"
@@ -75,4 +76,3 @@ class ConfigManager:
         output_dir.mkdir(parents=True, exist_ok=True)
         with self.config_path.open("w", encoding="utf-8") as file:
             json.dump(asdict(config), file, ensure_ascii=False, indent=2)
-

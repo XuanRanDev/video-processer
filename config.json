@@ -2,6 +2,7 @@
   "output_dir": "E:\\Code\\Python\\video-processer\\output",
   "quality_mode": "高质量（较大）",
   "custom_bitrate": "8M",
+  "video_codec": "h265",
   "preferred_encoder": "auto",
   "music_path": "",
   "audio_mode": "original",

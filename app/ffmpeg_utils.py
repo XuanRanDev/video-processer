@@ -32,9 +32,12 @@ MUSIC_EXTENSIONS = {".mp3", ".wav", ".flac", ".aac", ".m4a", ".ogg"}
 class EncoderOption:
     key: str
     label: str
-    ffmpeg_name: str
     available: bool
     description: str
+    h264_encoder: str
+    h265_encoder: str
+    h264_available: bool
+    h265_available: bool
 
 
 @dataclass
@@ -95,11 +98,11 @@ def probe_ffmpeg_environment() -> FFmpegEnvironment:
 
 def default_encoder_options() -> list[EncoderOption]:
     return [
-        EncoderOption("auto", "自动选择（推荐）", "auto", True, "自动优先使用 GPU，可用时回退 CPU"),
-        EncoderOption("nvenc", "NVIDIA NVENC (h264_nvenc)", "h264_nvenc", False, "适用于 NVIDIA 显卡"),
-        EncoderOption("amf", "AMD AMF (h264_amf)", "h264_amf", False, "适用于 AMD 显卡"),
-        EncoderOption("qsv", "Intel QuickSync (h264_qsv)", "h264_qsv", False, "适用于 Intel 核显"),
-        EncoderOption("cpu", "CPU (libx264)", "libx264", True, "通用兼容模式"),
+        EncoderOption("auto", "自动选择（推荐）", True, "自动优先使用 GPU，可用时回退 CPU", "auto", "auto", True, True),
+        EncoderOption("nvenc", "NVIDIA NVENC", False, "适用于 NVIDIA 显卡", "h264_nvenc", "hevc_nvenc", False, False),
+        EncoderOption("amf", "AMD AMF", False, "适用于 AMD 显卡", "h264_amf", "hevc_amf", False, False),
+        EncoderOption("qsv", "Intel QuickSync", False, "适用于 Intel 核显", "h264_qsv", "hevc_qsv", False, False),
+        EncoderOption("cpu", "CPU", True, "通用兼容模式", "libx264", "libx265", True, True),
     ]
 
 
@@ -120,21 +123,25 @@ def detect_encoders(ffmpeg_path: Path) -> list[EncoderOption]:
         return options
 
     availability = {
-        "nvenc": "h264_nvenc" in output,
-        "amf": "h264_amf" in output,
-        "qsv": "h264_qsv" in output,
-        "cpu": "libx264" in output or True,
+        "nvenc": {"h264": "h264_nvenc" in output, "h265": "hevc_nvenc" in output},
+        "amf": {"h264": "h264_amf" in output, "h265": "hevc_amf" in output},
+        "qsv": {"h264": "h264_qsv" in output, "h265": "hevc_qsv" in output},
+        "cpu": {"h264": "libx264" in output or True, "h265": "libx265" in output or True},
     }
     updated: list[EncoderOption] = []
     for option in options:
         if option.key in availability:
+            codec_info = availability[option.key]
             updated.append(
                 EncoderOption(
                     key=option.key,
                     label=option.label,
-                    ffmpeg_name=option.ffmpeg_name,
-                    available=availability[option.key],
+                    available=codec_info["h264"] or codec_info["h265"],
                     description=option.description,
+                    h264_encoder=option.h264_encoder,
+                    h265_encoder=option.h265_encoder,
+                    h264_available=codec_info["h264"],
+                    h265_available=codec_info["h265"],
                 )
             )
         else:
@@ -142,18 +149,30 @@ def detect_encoders(ffmpeg_path: Path) -> list[EncoderOption]:
     return updated
 
 
-def resolve_encoder(selection_key: str, encoders: list[EncoderOption]) -> EncoderOption:
+def resolve_encoder(selection_key: str, encoders: list[EncoderOption], video_codec: str) -> EncoderOption:
     encoder_map = {encoder.key: encoder for encoder in encoders}
+    wants_h265 = video_codec == "h265"
     if selection_key == "auto":
         for key in ("nvenc", "amf", "qsv", "cpu"):
             option = encoder_map.get(key)
-            if option and option.available:
+            if option and codec_supported(option, wants_h265):
                 return option
         return encoder_map["cpu"]
     option = encoder_map.get(selection_key)
-    if option and option.available:
+    if option and codec_supported(option, wants_h265):
         return option
     return encoder_map["cpu"]
+
+
+def codec_supported(option: EncoderOption, wants_h265: bool) -> bool:
+    return option.h265_available if wants_h265 else option.h264_available
+
+
+def resolved_ffmpeg_encoder(option: EncoderOption, video_codec: str) -> str:
+    wants_h265 = video_codec == "h265"
+    if option.key == "auto":
+        return "libx265" if wants_h265 else "libx264"
+    return option.h265_encoder if wants_h265 else option.h264_encoder
 
 
 def parse_bitrate_to_bits(value: str) -> int:
@@ -252,4 +271,3 @@ def compression_ratio_text(input_size: int, output_size: int) -> str:
         return "未知"
     ratio = (1 - (output_size / input_size)) * 100
     return f"{ratio:.1f}%"
-

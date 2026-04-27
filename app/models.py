@@ -55,6 +55,7 @@ class VideoItem:
 class ProcessingOptions:
     quality_mode: str
     bitrate: str
+    video_codec: str
     encoder_key: str
     output_dir: Path
     music_path: Path | None
@@ -72,4 +73,3 @@ class ProcessingResult:
     input_size: int = 0
     output_size: int = 0
     elapsed_seconds: float = 0.0
-

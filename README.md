@@ -7,14 +7,14 @@
 - 批量导入视频文件，支持拖拽
 - 自动读取文件大小、分辨率、时长、音轨信息
 - 自动检测 `NVIDIA NVENC / AMD AMF / Intel QuickSync / CPU`
-- H.264 输出，适配常见上传平台兼容性
+- 支持 `H.264` 与 `H.265 / HEVC` 输出
 - 背景音乐支持 `mp3 / wav / flac / aac / m4a / ogg`
 - 音频模式支持：
   - 仅保留原声
   - 完全替换为背景音乐
   - 原声 + 背景音乐混合（`amix`）
 - 默认输出目录持久化保存到 `config.json`
-- 深色主题、日志实时输出、封面预览、处理进度显示
+- 浅色主题、日志实时输出、封面预览、处理进度显示
 
 ## 运行环境
 
@@ -60,4 +60,3 @@ build_exe.bat
   - `config.json`
   - `output/`
   - `temp_previews/`
-

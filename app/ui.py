@@ -53,6 +53,11 @@ QUALITY_PRESETS = {
     "强力压缩（较小）": "4M",
 }
 
+CODEC_OPTIONS = {
+    "H.264（兼容性更好）": "h264",
+    "H.265 / HEVC（体积更小）": "h265",
+}
+
 
 class DragDropTableWidget(QTableWidget):
     files_dropped = Signal(list)
@@ -235,6 +240,11 @@ class MainWindow(QMainWindow):
         self.quality_combo = QComboBox()
         self.quality_combo.addItems(list(QUALITY_PRESETS.keys()) + ["自定义码率（高级）"])
 
+        codec_label = QLabel("视频编码")
+        self.codec_combo = QComboBox()
+        for label, value in CODEC_OPTIONS.items():
+            self.codec_combo.addItem(label, value)
+
         self.custom_bitrate_label = QLabel("目标码率")
         self.custom_bitrate_edit = QLineEdit()
         self.custom_bitrate_edit.setPlaceholderText("例如：4M / 8M / 1200K")
@@ -269,11 +279,13 @@ class MainWindow(QMainWindow):
 
         layout.addWidget(quality_label, 0, 0)
         layout.addWidget(self.quality_combo, 0, 1)
-        layout.addWidget(self.custom_bitrate_label, 0, 2)
-        layout.addWidget(self.custom_bitrate_edit, 0, 3)
+        layout.addWidget(codec_label, 0, 2)
+        layout.addWidget(self.codec_combo, 0, 3)
 
-        layout.addWidget(encoder_label, 1, 0)
-        layout.addWidget(self.encoder_combo, 1, 1, 1, 3)
+        layout.addWidget(self.custom_bitrate_label, 1, 0)
+        layout.addWidget(self.custom_bitrate_edit, 1, 1)
+        layout.addWidget(encoder_label, 1, 2)
+        layout.addWidget(self.encoder_combo, 1, 3)
 
         layout.addWidget(music_label, 2, 0)
         layout.addWidget(self.music_path_label, 2, 1, 1, 2)
@@ -386,20 +398,20 @@ class MainWindow(QMainWindow):
         self.setStyleSheet(
             """
             QWidget {
-                background: #11161d;
-                color: #eef3fb;
+                background: #f3f6fb;
+                color: #17324d;
                 font-family: "Microsoft YaHei UI";
                 font-size: 13px;
             }
             QMainWindow, QSplitter, QFrame {
-                background: #11161d;
+                background: #eef3f9;
             }
             QGroupBox {
-                border: 1px solid #253244;
+                border: 1px solid #d5dfec;
                 border-radius: 16px;
                 margin-top: 14px;
                 padding: 14px;
-                background: #18212c;
+                background: #ffffff;
                 font-weight: 700;
             }
             QGroupBox::title {
@@ -407,48 +419,50 @@ class MainWindow(QMainWindow):
                 left: 16px;
                 top: 6px;
                 padding: 0 6px;
-                color: #98cbff;
+                color: #2a6fd6;
             }
             QPushButton {
-                background: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 #2586ff, stop:1 #1762e5);
+                background: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 #3e8cff, stop:1 #2f6fe4);
                 border: none;
                 border-radius: 10px;
                 padding: 9px 16px;
                 min-height: 18px;
+                color: #ffffff;
                 font-weight: 700;
             }
             QPushButton:hover {
-                background: #3b97ff;
+                background: #4d99ff;
             }
             QPushButton:disabled {
-                background: #33465d;
-                color: #8a9ab1;
+                background: #cfd9e6;
+                color: #7f92a8;
             }
             QLineEdit, QComboBox, QTextEdit, QTableWidget {
-                border: 1px solid #314357;
+                border: 1px solid #cfd9e6;
                 border-radius: 10px;
-                background: #0e141b;
+                background: #fbfdff;
                 selection-background-color: #2c89ff;
                 selection-color: white;
                 padding: 6px 8px;
             }
             QHeaderView::section {
-                background: #16202c;
-                color: #d6e3f3;
+                background: #edf4fc;
+                color: #2d4c6e;
                 border: none;
                 padding: 8px;
                 font-weight: 700;
             }
             QTableWidget {
-                gridline-color: #263444;
-                alternate-background-color: #141c26;
+                gridline-color: #dde5f0;
+                alternate-background-color: #f7faff;
             }
             QProgressBar {
-                border: 1px solid #314357;
+                border: 1px solid #ccd8e6;
                 border-radius: 8px;
-                background: #0d1319;
+                background: #f4f8fc;
                 text-align: center;
                 min-height: 18px;
+                color: #17324d;
             }
             QProgressBar::chunk {
                 background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #1cc8c1, stop:1 #2f7dff);
@@ -456,7 +470,7 @@ class MainWindow(QMainWindow):
             }
             QSlider::groove:horizontal {
                 height: 8px;
-                background: #253446;
+                background: #dbe5f0;
                 border-radius: 4px;
             }
             QSlider::handle:horizontal {
@@ -466,24 +480,24 @@ class MainWindow(QMainWindow):
                 border-radius: 9px;
             }
             QLabel#subtitleLabel {
-                color: #97a9be;
+                color: #607a96;
                 font-size: 13px;
             }
             QLabel#hintLabel {
-                color: #a2b4c9;
+                color: #6a829a;
             }
             QLabel#valueLabel {
-                color: #f4f8fe;
-                background: #0e141b;
-                border: 1px solid #314357;
+                color: #17324d;
+                background: #fbfdff;
+                border: 1px solid #cfd9e6;
                 border-radius: 10px;
                 padding: 8px 10px;
             }
             QLabel#previewLabel {
-                background: #0b1016;
-                border: 1px dashed #3a4e65;
+                background: #f8fbff;
+                border: 1px dashed #c8d6e6;
                 border-radius: 14px;
-                color: #8ea3bc;
+                color: #7e93ab;
             }
             """
         )
@@ -494,6 +508,7 @@ class MainWindow(QMainWindow):
         self.video_table.files_dropped.connect(self.add_video_files)
         self.video_table.itemSelectionChanged.connect(self.update_preview_for_selection)
         self.quality_combo.currentTextChanged.connect(self.on_quality_mode_changed)
+        self.codec_combo.currentIndexChanged.connect(lambda _: self.save_config())
         self.encoder_combo.currentIndexChanged.connect(lambda _: self.save_config())
         self.select_music_button.clicked.connect(self.select_music)
         self.clear_music_button.clicked.connect(self.clear_music)
@@ -512,6 +527,8 @@ class MainWindow(QMainWindow):
     def _restore_config_to_ui(self) -> None:
         self.output_dir_label.setText(self.config.output_dir)
         self.quality_combo.setCurrentText(self.config.quality_mode)
+        codec_index = self.codec_combo.findData(self.config.video_codec)
+        self.codec_combo.setCurrentIndex(0 if codec_index < 0 else codec_index)
         self.custom_bitrate_edit.setText(self.config.custom_bitrate)
         self.music_path_label.setText(self.config.music_path or "未选择背景音乐文件")
         self.bgm_volume_slider.setValue(self.config.bgm_volume)
@@ -532,8 +549,15 @@ class MainWindow(QMainWindow):
         selected_index = 0
         for index, encoder in enumerate(self.environment.encoders):
             label = encoder.label
-            if encoder.key not in {"auto", "cpu"} and not encoder.available:
-                label += "（未检测到）"
+            if encoder.key not in {"auto", "cpu"}:
+                if encoder.h264_available and encoder.h265_available:
+                    label += "（支持 H.264/H.265）"
+                elif encoder.h264_available:
+                    label += "（仅 H.264）"
+                elif encoder.h265_available:
+                    label += "（仅 H.265）"
+                else:
+                    label += "（未检测到）"
             self.encoder_combo.addItem(label, encoder.key)
             if encoder.key == self.config.preferred_encoder:
                 selected_index = index
@@ -551,7 +575,11 @@ class MainWindow(QMainWindow):
         else:
             self.append_log("未检测到 ffprobe.exe，视频分辨率和时长读取会受影响。")
 
-        available_labels = [encoder.label for encoder in self.environment.encoders if encoder.available]
+        available_labels = [
+            f"{encoder.label}[H264={'Y' if encoder.h264_available else 'N'},H265={'Y' if encoder.h265_available else 'N'}]"
+            for encoder in self.environment.encoders
+            if encoder.available
+        ]
         self.append_log("可用编码器：" + "，".join(available_labels))
 
     def select_videos(self) -> None:
@@ -800,6 +828,7 @@ class MainWindow(QMainWindow):
         options = ProcessingOptions(
             quality_mode=self.quality_combo.currentText(),
             bitrate=bitrate,
+            video_codec=self.codec_combo.currentData(),
             encoder_key=self.encoder_combo.currentData(),
             output_dir=output_dir,
             music_path=music_path,
@@ -887,6 +916,7 @@ class MainWindow(QMainWindow):
         self.config.output_dir = self.output_dir_label.text() or str(get_default_output_dir())
         self.config.quality_mode = self.quality_combo.currentText()
         self.config.custom_bitrate = self.custom_bitrate_edit.text().strip() or "8M"
+        self.config.video_codec = self.codec_combo.currentData() or "h264"
         self.config.preferred_encoder = self.encoder_combo.currentData() or "auto"
         self.config.music_path = "" if self.music_path_label.text() == "未选择背景音乐文件" else self.music_path_label.text()
         self.config.audio_mode = self._current_audio_mode()
