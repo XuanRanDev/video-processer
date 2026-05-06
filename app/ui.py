@@ -42,6 +42,7 @@ from app.ffmpeg_utils import (
     is_video_file,
     probe_ffmpeg_environment,
     probe_video_metadata,
+    windows_subprocess_kwargs,
 )
 from app.models import ProcessingOptions, ProcessingResult, VideoItem, VideoMetadata
 from app.worker import VideoProcessWorker
@@ -124,6 +125,7 @@ class PreviewWorker(QThread):
                 errors="ignore",
                 timeout=20,
                 check=False,
+                **windows_subprocess_kwargs(),
             )
             if result.returncode != 0 or not self.preview_path.exists():
                 raise RuntimeError(result.stderr.strip() or "封面提取失败。")

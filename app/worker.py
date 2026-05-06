@@ -17,6 +17,7 @@ from app.ffmpeg_utils import (
     parse_bitrate_to_bits,
     resolved_ffmpeg_encoder,
     resolve_encoder,
+    windows_subprocess_kwargs,
 )
 from app.models import ProcessingOptions, ProcessingResult, VideoItem
 
@@ -358,6 +359,7 @@ class VideoProcessWorker(QThread):
             encoding="utf-8",
             errors="ignore",
             universal_newlines=True,
+            **windows_subprocess_kwargs(),
         )
 
         assert self._process.stderr is not None

@@ -96,6 +96,18 @@ def probe_ffmpeg_environment() -> FFmpegEnvironment:
     return FFmpegEnvironment(ffmpeg_path=ffmpeg_path, ffprobe_path=ffprobe_path, encoders=encoders)
 
 
+def windows_subprocess_kwargs() -> dict[str, object]:
+    if os.name != "nt":
+        return {}
+
+    startupinfo = subprocess.STARTUPINFO()
+    startupinfo.dwFlags |= subprocess.STARTF_USESHOWWINDOW
+    return {
+        "startupinfo": startupinfo,
+        "creationflags": subprocess.CREATE_NO_WINDOW,
+    }
+
+
 def default_encoder_options() -> list[EncoderOption]:
     return [
         EncoderOption("auto", "自动选择（推荐）", True, "自动优先使用 GPU，可用时回退 CPU", "auto", "auto", True, True),
@@ -117,6 +129,7 @@ def detect_encoders(ffmpeg_path: Path) -> list[EncoderOption]:
             errors="ignore",
             timeout=15,
             check=False,
+            **windows_subprocess_kwargs(),
         )
         output = f"{result.stdout}\n{result.stderr}"
     except (subprocess.SubprocessError, OSError):
@@ -206,6 +219,7 @@ def probe_video_metadata(ffprobe_path: Path, video_path: Path) -> VideoMetadata:
         errors="ignore",
         timeout=20,
         check=False,
+        **windows_subprocess_kwargs(),
     )
     if result.returncode != 0:
         raise RuntimeError(result.stderr.strip() or "ffprobe 获取媒体信息失败。")
